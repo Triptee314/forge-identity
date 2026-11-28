@@ -1,0 +1,55 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+
+	identityv1 "github.com/Triptee314/forge-identity/gen/forge/identity/v1"
+	"github.com/Triptee314/forge-identity/internal/server"
+	"github.com/Triptee314/forge-identity/internal/store"
+)
+
+// env reads a setting from the environment, or uses a default for local work.
+func env(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	st, err := store.New(ctx, env("DATABASE_URL", "postgres://forge:forge@localhost:5441/identity"))
+	if err != nil {
+		log.Fatalf("database: %v", err)
+	}
+	defer st.Close()
+
+	lis, err := net.Listen("tcp", env("GRPC_ADDR", ":9001"))
+	if err != nil {
+		log.Fatalf("listen: %v", err)
+	}
+
+	g := grpc.NewServer()
+	identityv1.RegisterIdentityServiceServer(g, server.New(st))
+	reflection.Register(g) // lets tools discover the API; fine for development
+
+	go func() {
+		<-ctx.Done()
+		g.GracefulStop()
+	}()
+
+	log.Printf("identity listening on %s", lis.Addr())
+	if err := g.Serve(lis); err != nil {
+		log.Fatalf("serve: %v", err)
+	}
+}
