@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS outbox_events;
+DROP TABLE IF EXISTS signing_keys;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS otp_codes;
+DROP TABLE IF EXISTS oauth_identities;
+DROP TABLE IF EXISTS member_roles;
+DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS members;
