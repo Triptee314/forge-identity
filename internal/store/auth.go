@@ -7,6 +7,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+		"google.golang.org/protobuf/proto"
+
+	commonv1 "github.com/Triptee314/forge-identity/gen/forge/common/v1"
+	identityv1 "github.com/Triptee314/forge-identity/gen/forge/identity/v1"
 )
 
 var (
@@ -102,9 +106,17 @@ func (s *Store) VerifyOTP(ctx context.Context, email, codeHash string) (string, 
 	if _, err := tx.Exec(ctx, `UPDATE otp_codes SET used_at = now() WHERE id = $1`, otpID); err != nil {
 		return "", err
 	}
-	if _, err := tx.Exec(ctx, `
+	sum := &identityv1.MemberSummary{Id: memberID}
+	if err := tx.QueryRow(ctx, `
 		UPDATE members SET email_verified = TRUE, version = version + 1, updated_at = now()
-		WHERE id = $1`, memberID); err != nil {
+		WHERE id = $1
+		RETURNING full_name, COALESCE(avatar_url, ''), is_active, is_bot, version`, memberID,
+	).Scan(&sum.FullName, &sum.AvatarUrl, &sum.IsActive, &sum.IsBot, &sum.Version); err != nil {
+		return "", err
+	}
+	if err := enqueue(ctx, tx, "member.created", memberID, func(meta *commonv1.EventMeta) proto.Message {
+		return &identityv1.MemberCreated{Meta: meta, Member: sum}
+	}); err != nil {
 		return "", err
 	}
 	return memberID, tx.Commit(ctx)

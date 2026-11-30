@@ -16,6 +16,7 @@ import (
 	identityv1 "github.com/Triptee314/forge-identity/gen/forge/identity/v1"
 	"github.com/Triptee314/forge-identity/internal/server"
 	"github.com/Triptee314/forge-identity/internal/store"
+	"github.com/Triptee314/forge-identity/internal/events"
 )
 
 // env reads a setting from the environment, or uses a default for local work.
@@ -35,14 +36,19 @@ func main() {
 		log.Fatalf("database: %v", err)
 	}
 	defer st.Close()
-		tk, err := tokens.Load(ctx, st, 15*time.Minute)
+	tk, err := tokens.Load(ctx, st, 15*time.Minute)
 	if err != nil {
 		log.Fatalf("tokens: %v", err)
-	}
+	}	
 	lis, err := net.Listen("tcp", env("GRPC_ADDR", ":9001"))
 	if err != nil {
 		log.Fatalf("listen: %v", err)
 	}
+		pub, err := events.Connect(env("NATS_URL", "nats://localhost:4222"))
+	if err != nil {
+		log.Fatalf("nats: %v", err)
+	}
+	go pub.Run(ctx, st)
 
 	g := grpc.NewServer()
 	mail := mailer.New(env("SMTP_ADDR", "localhost:1025"), env("MAIL_FROM", "no-reply@forge.local"))
