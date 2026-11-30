@@ -12,12 +12,20 @@ import (
 	"github.com/Triptee314/forge-identity/internal/store"
 )
 
-type Server struct {
-	identityv1.UnimplementedIdentityServiceServer
-	store *store.Store
+type OTPSender interface {
+	SendOTP(to, code string) error
 }
 
-func New(s *store.Store) *Server { return &Server{store: s} }
+type Server struct {
+	identityv1.UnimplementedIdentityServiceServer
+	store     *store.Store
+	mailer    OTPSender
+	otpSecret []byte
+}
+
+func New(s *store.Store, m OTPSender, otpSecret []byte) *Server {
+	return &Server{store: s, mailer: m, otpSecret: otpSecret}
+}
 
 func (s *Server) GetMember(ctx context.Context, req *identityv1.GetMemberRequest) (*identityv1.Member, error) {
 	if _, err := uuid.Parse(req.GetMemberId()); err != nil {

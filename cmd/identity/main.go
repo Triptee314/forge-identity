@@ -10,7 +10,7 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
-
+	"github.com/Triptee314/forge-identity/internal/mailer"
 	identityv1 "github.com/Triptee314/forge-identity/gen/forge/identity/v1"
 	"github.com/Triptee314/forge-identity/internal/server"
 	"github.com/Triptee314/forge-identity/internal/store"
@@ -40,7 +40,9 @@ func main() {
 	}
 
 	g := grpc.NewServer()
-	identityv1.RegisterIdentityServiceServer(g, server.New(st))
+	mail := mailer.New(env("SMTP_ADDR", "localhost:1025"), env("MAIL_FROM", "no-reply@forge.local"))
+otpSecret := []byte(env("OTP_SECRET", "dev-only-change-me"))
+identityv1.RegisterIdentityServiceServer(g, server.New(st, mail, otpSecret))
 	reflection.Register(g) // lets tools discover the API; fine for development
 
 	go func() {
