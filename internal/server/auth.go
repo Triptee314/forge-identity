@@ -112,6 +112,10 @@ func (s *Server) VerifyOtp(ctx context.Context, req *identityv1.VerifyOtpRequest
 	if err != nil {
 		return nil, status.Error(codes.Internal, "could not load member")
 	}
-	// Tokens are added in the next step. For now we return only the member.
-	return &identityv1.TokenPair{Member: m}, nil
+		pair, err := s.issuePair(ctx, m)
+	if err != nil {
+		log.Printf("verify otp: issue tokens: %v", err)
+		return nil, status.Error(codes.Internal, "could not sign in")
+	}
+	return pair, nil
 }

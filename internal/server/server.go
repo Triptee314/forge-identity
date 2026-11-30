@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-
+    "github.com/Triptee314/forge-identity/internal/tokens"
 	identityv1 "github.com/Triptee314/forge-identity/gen/forge/identity/v1"
 	"github.com/Triptee314/forge-identity/internal/store"
 )
@@ -21,10 +21,11 @@ type Server struct {
 	store     *store.Store
 	mailer    OTPSender
 	otpSecret []byte
+	tokens    *tokens.Manager
 }
 
-func New(s *store.Store, m OTPSender, otpSecret []byte) *Server {
-	return &Server{store: s, mailer: m, otpSecret: otpSecret}
+func New(s *store.Store, m OTPSender, otpSecret []byte,tk *tokens.Manager) *Server {
+	return &Server{store: s, mailer: m, otpSecret: otpSecret,tokens: tk}
 }
 
 func (s *Server) GetMember(ctx context.Context, req *identityv1.GetMemberRequest) (*identityv1.Member, error) {
