@@ -52,8 +52,10 @@ func main() {
 
 	g := grpc.NewServer()
 	mail := mailer.New(env("SMTP_ADDR", "localhost:1025"), env("MAIL_FROM", "no-reply@forge.local"))
-otpSecret := []byte(env("OTP_SECRET", "dev-only-change-me"))
-identityv1.RegisterIdentityServiceServer(g, server.New(st, mail, otpSecret,tk))
+	otpSecret := []byte(env("OTP_SECRET", "dev-only-change-me"))
+	srv := server.New(st, mail, otpSecret, tk)
+	srv.ServiceSecret = env("SERVICE_SECRET", "dev-service-secret")
+	identityv1.RegisterIdentityServiceServer(g, srv)
 	reflection.Register(g) // lets tools discover the API; fine for development
 
 	go func() {

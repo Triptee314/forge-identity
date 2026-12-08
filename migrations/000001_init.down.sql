@@ -6,3 +6,4 @@ DROP TABLE IF EXISTS oauth_identities;
 DROP TABLE IF EXISTS member_roles;
 DROP TABLE IF EXISTS roles;
 DROP TABLE IF EXISTS members;
+

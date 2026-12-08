@@ -22,6 +22,7 @@ type Server struct {
 	mailer    OTPSender
 	otpSecret []byte
 	tokens    *tokens.Manager
+	ServiceSecret string
 }
 
 func New(s *store.Store, m OTPSender, otpSecret []byte,tk *tokens.Manager) *Server {
