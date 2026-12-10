@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-
+	"github.com/Triptee314/forge-identity/migrations"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 	"github.com/Triptee314/forge-identity/internal/mailer"
@@ -36,6 +36,9 @@ func main() {
 		log.Fatalf("database: %v", err)
 	}
 	defer st.Close()
+		if err := st.Migrate(ctx, migrations.FS); err != nil {
+		log.Fatalf("migrate: %v", err)
+	}
 	tk, err := tokens.Load(ctx, st, 15*time.Minute)
 	if err != nil {
 		log.Fatalf("tokens: %v", err)
