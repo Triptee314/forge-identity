@@ -190,3 +190,39 @@ func (s *Store) CreateBot(ctx context.Context, actor, name string) (string, erro
 }
 
 var _ = time.Second // keeps the time import in case you add expiry logic here
+
+// SeedMember creates a verified member for demo data. Running it twice is safe: an email that
+// already exists is left alone. Returns true if a new member was created.
+func (s *Store) SeedMember(ctx context.Context, email, name, passwordHash string, admin bool) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx)
+
+	sum := &identityv1.MemberSummary{FullName: name, IsActive: true}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO members (email, full_name, password_hash, email_verified)
+		VALUES ($1, $2, $3, TRUE)
+		ON CONFLICT (email) DO NOTHING
+		RETURNING id::text, version`, email, name, passwordHash).Scan(&sum.Id, &sum.Version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil // already there
+	}
+	if err != nil {
+		return false, err
+	}
+	if admin {
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO member_roles (member_id, role_name) VALUES ($1, 'ADMIN')`, sum.Id); err != nil {
+			return false, err
+		}
+	}
+	// The member row and its event are saved together, like every other change.
+	if err := enqueue(ctx, tx, "member.created", sum.Id, func(m *commonv1.EventMeta) proto.Message {
+		return &identityv1.MemberCreated{Meta: m, Member: sum}
+	}); err != nil {
+		return false, err
+	}
+	return true, tx.Commit(ctx)
+}
