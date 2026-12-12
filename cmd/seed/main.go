@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 	"os"
-
+	"errors"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/Triptee314/forge-identity/internal/store"
@@ -58,6 +58,13 @@ func main() {
 		} else {
 			log.Printf("%s already exists", p.email)
 		}
+	}
+		if _, err := st.CreateBot(ctx, "", "github-bot"); err == nil {
+		log.Printf("created github-bot")
+	} else if errors.Is(err, store.ErrNameTaken) {
+		log.Printf("github-bot already exists")
+	} else {
+		log.Fatalf("github-bot: %v", err)
 	}
 	log.Printf("done: %d new members. Password for everyone: %s", created, password)
 }

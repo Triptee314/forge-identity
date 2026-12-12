@@ -284,3 +284,23 @@ func (s *Server) IssueTokenForMember(ctx context.Context, req *identityv1.IssueT
 	}
 	return &identityv1.IssueTokenForMemberResponse{AccessToken: token, ExpiresAt: timestamppb.New(exp)}, nil
 }
+// IssuePipelineToken is for the gateway only. Unlike IssueTokenForMember it can never name
+// a member: it always returns the github-bot, with the one scope that bot needs.
+func (s *Server) IssuePipelineToken(ctx context.Context, _ *identityv1.IssuePipelineTokenRequest) (*identityv1.IssueTokenForMemberResponse, error) {
+	got := header(ctx, "x-pipeline-secret")
+	if s.PipelineSecret == "" || subtle.ConstantTimeCompare([]byte(got), []byte(s.PipelineSecret)) != 1 {
+		return nil, status.Error(codes.PermissionDenied, "not allowed")
+	}
+	id, err := s.store.BotID(ctx, "github-bot")
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, status.Error(codes.FailedPrecondition, "github-bot has not been created, run the seed command")
+	}
+	if err != nil {
+		return nil, status.Error(codes.Internal, "could not issue token")
+	}
+	token, exp, err := s.tokens.Issue(id, false, true, []string{"pipeline:write"})
+	if err != nil {
+		return nil, status.Error(codes.Internal, "could not issue token")
+	}
+	return &identityv1.IssueTokenForMemberResponse{AccessToken: token, ExpiresAt: timestamppb.New(exp)}, nil
+}

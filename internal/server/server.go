@@ -23,6 +23,7 @@ type Server struct {
 	otpSecret []byte
 	tokens    *tokens.Manager
 	ServiceSecret string
+	PipelineSecret string
 }
 
 func New(s *store.Store, m OTPSender, otpSecret []byte,tk *tokens.Manager) *Server {

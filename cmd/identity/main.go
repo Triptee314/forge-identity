@@ -58,6 +58,7 @@ func main() {
 	otpSecret := []byte(env("OTP_SECRET", "dev-only-change-me"))
 	srv := server.New(st, mail, otpSecret, tk)
 	srv.ServiceSecret = env("SERVICE_SECRET", "dev-service-secret")
+	srv.PipelineSecret = env("PIPELINE_SECRET", "dev-pipeline-secret")
 	identityv1.RegisterIdentityServiceServer(g, srv)
 	reflection.Register(g) // lets tools discover the API; fine for development
 

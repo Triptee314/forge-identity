@@ -226,3 +226,14 @@ func (s *Store) SeedMember(ctx context.Context, email, name, passwordHash string
 	}
 	return true, tx.Commit(ctx)
 }
+// BotID finds an active bot member by name (bots have the address <name>@bots.forge.local).
+func (s *Store) BotID(ctx context.Context, name string) (string, error) {
+	var id string
+	err := s.pool.QueryRow(ctx,
+		`SELECT id::text FROM members WHERE email = $1 AND is_bot AND is_active`,
+		name+"@bots.forge.local").Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return id, err
+}
